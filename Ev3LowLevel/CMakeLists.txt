@@ -1,4 +1,4 @@
-﻿# CMakeList.txt : Top-level CMake project file, do global configuration
+# CMakeList.txt : Top-level CMake project file, do global configuration
 # and include sub-projects here.
 #
 cmake_minimum_required (VERSION 3.8)
@@ -8,17 +8,26 @@ set(CMAKE_CXX_STANDARD 11)
 
 project (Ev3LowLevel VERSION 3.22 LANGUAGES C)
 
+option (EV3_NATIVE_DEBUG "Enable native debug logging and VM tracing" OFF)
+
 set (LMS2012_SPECIALVERS "COMPAT")
 set (LMS2012_DEBUG_UART_PORT 0)
 set (LMS2012_ENABLE_TERMINAL 0)
 set (LMS2012_DEBUG_BUFPRINT 0)
-set (LMS2012_DEBUG_TRACE_FILENAME 1)
-set (LMS2012_DEBUG_VM 1)
+if (EV3_NATIVE_DEBUG)
+    set (LMS2012_DEBUG_TRACE_FILENAME 1)
+    set (LMS2012_DEBUG_VM 1)
+else ()
+    set (LMS2012_DEBUG_TRACE_FILENAME 0)
+    set (LMS2012_DEBUG_VM 0)
+endif ()
 set (LMS2012_ENABLE_DEBUG_PULSE 0)
 
 add_definitions ("-DLinux_X86")
-add_definitions ("-DDEBUG")
-add_definitions ("-DDEBUG_TO_FILE")
+if (EV3_NATIVE_DEBUG)
+    add_definitions ("-DDEBUG")
+    add_definitions ("-DDEBUG_TO_FILE")
+endif ()
 
 add_definitions("-D${LMS2012_SPECIALVERS}VERS")
 if (LMS2012_ENABLE_TERMINAL)

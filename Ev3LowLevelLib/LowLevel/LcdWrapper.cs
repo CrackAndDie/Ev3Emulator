@@ -1,4 +1,5 @@
-﻿using System.Runtime.InteropServices;
+using System;
+using System.Runtime.InteropServices;
 
 namespace Ev3Emulator.LowLevel
 {
@@ -6,6 +7,7 @@ namespace Ev3Emulator.LowLevel
 	{
 		public const int vmLCD_HEIGHT = 128;
 		public const int vmLCD_WIDTH = 178;
+		private const int PixelCount = vmLCD_HEIGHT * vmLCD_WIDTH;
 
 		[DllImport(@"lms2012", CallingConvention = CallingConvention.Cdecl)]
 		private extern static void reg_w_lcd_updateLcd(reg_w_lcd_updateLcdAction updateLcd);
@@ -17,11 +19,15 @@ namespace Ev3Emulator.LowLevel
 		[UnmanagedFunctionPointer(CallingConvention.Cdecl)]
 		public delegate void reg_w_lcd_updateLedAction(int state);
 
-		public static void Init(Action<byte[]> updateLcd, Action<int> updateLed, bool desertColors = false)
+		private static readonly byte[] GrayBuffer = new byte[PixelCount];
+		private static readonly byte[] RgbaBuffer = new byte[PixelCount * 4];
+
+		public static void Init(Action<byte[]> updateLcd, Action<int> updateLed, bool desertColors = false, bool reuseBuffers = false)
 		{
 			_updateLcd = updateLcd;
 			_updateLed = updateLed;
 			_desertColors = desertColors;
+			_reuseBuffers = reuseBuffers;
 
 			reg_w_lcd_updateLcd(UpdateLcd);
 			reg_w_lcd_updateLed(UpdateLed);
@@ -29,9 +35,20 @@ namespace Ev3Emulator.LowLevel
 
 		private static void UpdateLcd(IntPtr buff, int size)
 		{
-			var bmpData = LcdWrapper.GetBitmapData(buff, size);
+			if (size != PixelCount)
+				return;
 
-			if (LcdWrapper.vmLCD_WIDTH * LcdWrapper.vmLCD_HEIGHT != bmpData.Length)
+			if (_reuseBuffers)
+			{
+				// The buffers are reused for every frame; consumers must copy the data synchronously.
+				Marshal.Copy(buff, GrayBuffer, 0, PixelCount);
+				FillRgba(GrayBuffer, RgbaBuffer, _desertColors, false);
+				_updateLcd?.Invoke(RgbaBuffer);
+				return;
+			}
+
+			var bmpData = LcdWrapper.GetBitmapData(buff, size);
+			if (bmpData is null || PixelCount != bmpData.Length)
 				return;
 
 			_updateLcd?.Invoke(LcdWrapper.ConvertToRgba8888(bmpData));
@@ -44,61 +61,42 @@ namespace Ev3Emulator.LowLevel
 
 		public static byte[] GetBitmapData(IntPtr buf, int size)
 		{
-			if (size != (LcdWrapper.vmLCD_HEIGHT * LcdWrapper.vmLCD_WIDTH))
+			if (size != PixelCount)
 				return null;
 
-			byte[] data = new byte[(LcdWrapper.vmLCD_HEIGHT * LcdWrapper.vmLCD_WIDTH)];
-			Marshal.Copy(buf, data, 0, (LcdWrapper.vmLCD_HEIGHT * LcdWrapper.vmLCD_WIDTH));
+			byte[] data = new byte[PixelCount];
+			Marshal.Copy(buf, data, 0, PixelCount);
 			
 			return data;
 		}
 
 		public static byte[] ConvertToRgba8888(byte[] data, bool isDisabled = false)
 		{
-			byte[] outData = new byte[data.Length * 4];
-			for (int i = 0; i < data.Length; i++)
-			{
-				(byte A, byte R, byte G, byte B) clr;
-				if (!_desertColors)
-					clr = GetColor(data[i], isDisabled);
-				else
-					clr = GetDesertColor(data[i], isDisabled);
-				outData[i * 4] = (byte)clr.R;
-				outData[i * 4 + 1] = (byte)clr.G;
-				outData[i * 4 + 2] = (byte)clr.B;
+			if (data is null)
+				throw new ArgumentNullException(nameof(data));
 
-				outData[i * 4 + 3] = (byte)clr.A; // alpha
-			}
+			byte[] outData = new byte[data.Length * 4];
+			FillRgba(data, outData, _desertColors, isDisabled);
 			return outData;
 		}
 
-		private static (byte A, byte R, byte G, byte B) GetColor(byte clr, bool isDisabled = false)
+		private static void FillRgba(byte[] data, byte[] outData, bool desertColors, bool isDisabled)
 		{
+			var pixels = MemoryMarshal.Cast<byte, uint>(outData.AsSpan());
+
 			if (isDisabled)
-                return (255, 36, 121, 78);
-
-            if (clr > 0)
 			{
-				return (255, 0, 0, 0);
+				// The whole screen is filled with one colour when the display is disabled.
+				pixels.Fill(desertColors ? 0x28000000u : 0xFF4E7924u);
+				return;
 			}
-			else
-			{
-				return (255, 136, 221, 178);
-			}
-		}
 
-		private static (byte A, byte R, byte G, byte B) GetDesertColor(byte clr, bool isDisabled = false)
-		{
-			if (isDisabled)
-				return (40, 0, 0, 0);
+			uint background = desertColors ? 0x00000000u : 0xFFB2DD88u;
+			const uint foreground = 0xFF000000u;
 
-			if (clr > 0)
+			for (int i = 0; i < data.Length; i++)
 			{
-				return (255, 0, 0, 0);
-			}
-			else
-			{
-				return (0, 0, 0, 0);
+				pixels[i] = data[i] != 0 ? foreground : background;
 			}
 		}
 
@@ -106,5 +104,6 @@ namespace Ev3Emulator.LowLevel
 		private static Action<int> _updateLed;
 
 		private static bool _desertColors = false; // just for Ev3Emulator themes
+		private static bool _reuseBuffers = false;
 	}
 }
