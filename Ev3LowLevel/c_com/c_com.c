@@ -704,7 +704,7 @@ void      cComCreateBeginDl(TXBUF* pTxBuf, UBYTE* pName)
 	{
 
 		pTxBuf->pFile = (FIL*)&(ComInstance.Files[FileHandle]);
-		pTxBuf->pFile->File = fopen(pTxBuf->pFile->Name, "r");
+		pTxBuf->pFile->File = fopen(pTxBuf->pFile->Name, "rb");
 		pTxBuf->FileHandle = FileHandle;
 
 		// Get file length
@@ -1162,7 +1162,7 @@ void      cComSystemCommand(RXBUF* pRxBuf, TXBUF* pTxBuf)
 					Tmp++;
 				}
 
-				pRxBuf->pFile->File = fopen(pRxBuf->pFile->Name, "w+");
+				pRxBuf->pFile->File = fopen(pRxBuf->pFile->Name, "wb+");
 
 				if (pRxBuf->pFile->File >= 0)
 				{
@@ -1306,6 +1306,7 @@ void      cComSystemCommand(RXBUF* pRxBuf, TXBUF* pTxBuf)
 
 				fwrite((pContiDl->PayLoad), 1, (size_t)BytesToWrite, ComInstance.Files[FileHandle].File);
 				pRxBuf->pFile->Pointer += BytesToWrite;
+				ComInstance.Files[FileHandle].Length += (ULONG)BytesToWrite;
 				pRxBuf->RxBytes = BytesToWrite;
 
 #ifdef DEBUG
@@ -1382,7 +1383,7 @@ void      cComSystemCommand(RXBUF* pRxBuf, TXBUF* pTxBuf)
 			BytesToRead = (ULONG)(pBeginRead->BytesToReadLsb);
 			BytesToRead += (ULONG)(pBeginRead->BytesToReadMsb) << 8;
 
-			pTxBuf->pFile->File = fopen(pTxBuf->pFile->Name, "r");
+			pTxBuf->pFile->File = fopen(pTxBuf->pFile->Name, "rb");
 
 			if (pTxBuf->pFile->File >= 0)
 			{
@@ -1611,7 +1612,7 @@ void      cComSystemCommand(RXBUF* pRxBuf, TXBUF* pTxBuf)
 			w_system_printf("File to get:  %s\n", ComInstance.Files[FileHandle].Name);
 #endif
 
-			pTxBuf->pFile->File = fopen(pTxBuf->pFile->Name, "r");
+			pTxBuf->pFile->File = fopen(pTxBuf->pFile->Name, "rb");
 			if (pTxBuf->pFile->File >= 0)
 			{
 				// Get file length
@@ -2430,7 +2431,7 @@ void      cComSystemCommand(RXBUF* pRxBuf, TXBUF* pTxBuf)
 
 		if (USBDEV == ComInstance.ActiveComCh)
 		{
-			UpdateFile = fopen(UPDATE_DEVICE_NAME, "r+");
+			UpdateFile = fopen(UPDATE_DEVICE_NAME, "r+b");
 
 			if (UpdateFile >= 0)
 			{
