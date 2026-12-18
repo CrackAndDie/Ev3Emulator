@@ -1,4 +1,4 @@
-﻿using Avalonia.Controls;
+using Avalonia.Controls;
 using Avalonia.Controls.Shapes;
 using Ev3LowLevelLib;
 using Hypocrite.Core.Mvvm.Attributes;
@@ -21,7 +21,7 @@ namespace Ev3Emulator.ViewModels
         {
             string link = "https://github.com/CrackAndDie/Ev3Emulator";
 			// TODO: use launcher or custom for each platform
-			Process.Start(new ProcessStartInfo("cmd", $"/c start {link}") { CreateNoWindow = true });
+			Process.Start(new ProcessStartInfo(link) { UseShellExecute = true });
 		}
 
         [Notify]

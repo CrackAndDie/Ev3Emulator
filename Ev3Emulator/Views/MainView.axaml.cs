@@ -4,6 +4,7 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
 using Ev3Emulator.Interfaces;
+using Ev3Emulator.Settings;
 using System;
 
 namespace Ev3Emulator.Views;
@@ -20,8 +21,16 @@ public partial class MainView : UserControl, IMainView
         buttonCenter.AddHandler(Button.PointerPressedEvent, OnCenterButtonPressed, handledEventsToo: true);
         buttonCenter.AddHandler(Button.PointerReleasedEvent, OnCenterButtonReleased, handledEventsToo: true);
 
-        AttachedToVisualTree += (_, _) => AttachKeyboardHandlers();
-        DetachedFromVisualTree += (_, _) => DetachKeyboardHandlers();
+        AttachedToVisualTree += (_, _) =>
+        {
+            AttachKeyboardHandlers();
+            AppSettings.Changed += OnSettingsChanged;
+        };
+        DetachedFromVisualTree += (_, _) =>
+        {
+            DetachKeyboardHandlers();
+            AppSettings.Changed -= OnSettingsChanged;
+        };
         zoomCanvas.SizeChanged += (_, _) => LayoutZoom();
     }
 
@@ -89,12 +98,14 @@ public partial class MainView : UserControl, IMainView
         if (canvasWidth <= 0 || canvasHeight <= 0)
             return;
 
-        const double maxWidthRatio = 0.84;
-        const double maxHeightRatio = 0.88;
+        double zoomRatio = Math.Clamp(
+            AppSettings.ZoomSizePercent,
+            AppSettings.MinZoomSizePercent,
+            AppSettings.MaxZoomSizePercent) / 100.0;
 
         double scale = Math.Min(
-            canvasWidth * maxWidthRatio / 178.0,
-            canvasHeight * maxHeightRatio / 128.0);
+            canvasWidth * zoomRatio / 178.0,
+            canvasHeight * zoomRatio / 128.0);
         if (scale <= 0)
             return;
 
@@ -124,6 +135,12 @@ public partial class MainView : UserControl, IMainView
 
         Canvas.SetLeft(zoomCloseHost, Math.Max(8.0, buttonLeft));
         Canvas.SetTop(zoomCloseHost, Math.Max(8.0, buttonTop));
+    }
+
+    private void OnSettingsChanged()
+    {
+        if (zoomOverlay.IsVisible)
+            LayoutZoom();
     }
 
     private void AttachKeyboardHandlers()
@@ -174,30 +191,41 @@ public partial class MainView : UserControl, IMainView
 
     private bool SetKeyboardButton(Key key, bool isDown)
     {
-        switch (key)
+        KeyBindings keys = AppSettings.Keys;
+
+        if (key == keys.Up)
         {
-            case Key.W:
-                _keyUpDown = isDown;
-                return true;
-            case Key.S:
-                _keyDownDown = isDown;
-                return true;
-            case Key.A:
-                _keyLeftDown = isDown;
-                return true;
-            case Key.D:
-                _keyRightDown = isDown;
-                return true;
-            case Key.Q:
-                _keyBackDown = isDown;
-                return true;
-            case Key.Space:
-                _keyCenterDown = isDown;
-                UpdateCenterState();
-                return true;
-            default:
-                return false;
+            _keyUpDown = isDown;
+            return true;
         }
+        if (key == keys.Down)
+        {
+            _keyDownDown = isDown;
+            return true;
+        }
+        if (key == keys.Left)
+        {
+            _keyLeftDown = isDown;
+            return true;
+        }
+        if (key == keys.Right)
+        {
+            _keyRightDown = isDown;
+            return true;
+        }
+        if (key == keys.Back)
+        {
+            _keyBackDown = isDown;
+            return true;
+        }
+        if (key == keys.Center)
+        {
+            _keyCenterDown = isDown;
+            UpdateCenterState();
+            return true;
+        }
+
+        return false;
     }
 
     private void OnKeyWindowDeactivated(object sender, EventArgs e)

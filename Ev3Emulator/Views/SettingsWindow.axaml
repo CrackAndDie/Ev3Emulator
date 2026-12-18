@@ -1,0 +1,176 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="Ev3Emulator.Views.SettingsWindow"
+        Title="设置"
+        Width="460"
+        Height="640"
+        CanResize="False"
+        WindowStartupLocation="CenterOwner"
+        Background="#FFF8ED"
+        Icon="/Resources/logo.ico">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="24,20" Spacing="10">
+            <TextBlock Text="设置"
+                       FontSize="20"
+                       FontWeight="DemiBold"
+                       Foreground="Black"/>
+
+            <TextBlock Text="放大屏幕大小"
+                       FontSize="14"
+                       Foreground="Black"
+                       Margin="0,6,0,0"/>
+            <Grid ColumnDefinitions="*,56">
+                <Slider x:Name="sliderZoom"
+                        Minimum="50"
+                        Maximum="100"
+                        TickFrequency="1"
+                        IsSnapToTickEnabled="True"/>
+                <TextBlock x:Name="textZoomValue"
+                           Grid.Column="1"
+                           VerticalAlignment="Center"
+                           HorizontalAlignment="Right"
+                           Foreground="Black"/>
+            </Grid>
+            <TextBlock Text="放大后的 LCD 最大占窗口尺寸的百分比，保持 178:128 比例。"
+                       FontSize="11"
+                       Foreground="#666666"
+                       TextWrapping="Wrap"/>
+
+            <TextBlock Text="声音大小"
+                       FontSize="14"
+                       Foreground="Black"
+                       Margin="0,6,0,0"/>
+            <Grid ColumnDefinitions="*,56">
+                <Slider x:Name="sliderVolume"
+                        Minimum="0"
+                        Maximum="100"
+                        TickFrequency="1"
+                        IsSnapToTickEnabled="True"/>
+                <TextBlock x:Name="textVolumeValue"
+                           Grid.Column="1"
+                           VerticalAlignment="Center"
+                           HorizontalAlignment="Right"
+                           Foreground="Black"/>
+            </Grid>
+            <TextBlock Text="主音量，会与 EV3 程序自己的音量相乘。"
+                       FontSize="11"
+                       Foreground="#666666"
+                       TextWrapping="Wrap"/>
+
+            <TextBlock Text="按键绑定"
+                       FontSize="14"
+                       Foreground="Black"
+                       Margin="0,6,0,0"/>
+            <TextBlock Text="点击右侧按键后按新键，Esc 取消。同一个按键不能重复绑定。"
+                       FontSize="11"
+                       Foreground="#666666"
+                       TextWrapping="Wrap"/>
+
+            <Grid ColumnDefinitions="110,*" Margin="0,4,0,0">
+                <TextBlock Text="上 (Up)" VerticalAlignment="Center" Foreground="Black"/>
+                <Button x:Name="buttonKeyUp"
+                        Grid.Column="1"
+                        Content="W"
+                        Tag="Up"
+                        Theme="{StaticResource MainButton}"
+                        Height="30"
+                        FontSize="12"
+                        HorizontalAlignment="Stretch"
+                        HorizontalContentAlignment="Center"
+                        Click="OnBindingButtonClick"/>
+            </Grid>
+            <Grid ColumnDefinitions="110,*">
+                <TextBlock Text="下 (Down)" VerticalAlignment="Center" Foreground="Black"/>
+                <Button x:Name="buttonKeyDown"
+                        Grid.Column="1"
+                        Content="S"
+                        Tag="Down"
+                        Theme="{StaticResource MainButton}"
+                        Height="30"
+                        FontSize="12"
+                        HorizontalAlignment="Stretch"
+                        HorizontalContentAlignment="Center"
+                        Click="OnBindingButtonClick"/>
+            </Grid>
+            <Grid ColumnDefinitions="110,*">
+                <TextBlock Text="左 (Left)" VerticalAlignment="Center" Foreground="Black"/>
+                <Button x:Name="buttonKeyLeft"
+                        Grid.Column="1"
+                        Content="A"
+                        Tag="Left"
+                        Theme="{StaticResource MainButton}"
+                        Height="30"
+                        FontSize="12"
+                        HorizontalAlignment="Stretch"
+                        HorizontalContentAlignment="Center"
+                        Click="OnBindingButtonClick"/>
+            </Grid>
+            <Grid ColumnDefinitions="110,*">
+                <TextBlock Text="右 (Right)" VerticalAlignment="Center" Foreground="Black"/>
+                <Button x:Name="buttonKeyRight"
+                        Grid.Column="1"
+                        Content="D"
+                        Tag="Right"
+                        Theme="{StaticResource MainButton}"
+                        Height="30"
+                        FontSize="12"
+                        HorizontalAlignment="Stretch"
+                        HorizontalContentAlignment="Center"
+                        Click="OnBindingButtonClick"/>
+            </Grid>
+            <Grid ColumnDefinitions="110,*">
+                <TextBlock Text="返回 (Back)" VerticalAlignment="Center" Foreground="Black"/>
+                <Button x:Name="buttonKeyBack"
+                        Grid.Column="1"
+                        Content="Q"
+                        Tag="Back"
+                        Theme="{StaticResource MainButton}"
+                        Height="30"
+                        FontSize="12"
+                        HorizontalAlignment="Stretch"
+                        HorizontalContentAlignment="Center"
+                        Click="OnBindingButtonClick"/>
+            </Grid>
+            <Grid ColumnDefinitions="110,*">
+                <TextBlock Text="中键 (Center)" VerticalAlignment="Center" Foreground="Black"/>
+                <Button x:Name="buttonKeyCenter"
+                        Grid.Column="1"
+                        Content="Space"
+                        Tag="Center"
+                        Theme="{StaticResource MainButton}"
+                        Height="30"
+                        FontSize="12"
+                        HorizontalAlignment="Stretch"
+                        HorizontalContentAlignment="Center"
+                        Click="OnBindingButtonClick"/>
+            </Grid>
+
+            <TextBlock x:Name="textKeyStatus"
+                       MinHeight="20"
+                       FontSize="12"
+                       Foreground="#555555"
+                       TextWrapping="Wrap"/>
+
+            <StackPanel Orientation="Horizontal"
+                        HorizontalAlignment="Right"
+                        Spacing="8"
+                        Margin="0,4,0,0">
+                <Button Content="恢复默认"
+                        Theme="{StaticResource MainButton}"
+                        Padding="12,5"
+                        FontSize="12"
+                        Click="OnResetDefaultsClick"/>
+                <Button Content="关闭"
+                        Theme="{StaticResource MainButton}"
+                        Padding="12,5"
+                        FontSize="12"
+                        Click="OnCloseClick"/>
+            </StackPanel>
+
+            <TextBlock Text="修改立即生效；关闭设置窗口时自动保存。"
+                       FontSize="11"
+                       Foreground="#666666"
+                       TextWrapping="Wrap"/>
+        </StackPanel>
+    </ScrollViewer>
+</Window>
