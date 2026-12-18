@@ -160,7 +160,7 @@ typedef enum {
 
 #define   MAX_DEVICE_TYPES      ((MAX_DEVICE_TYPE + 1) * MAX_DEVICE_MODES)//!< Max number of different device types and modes (max type data list size)
 
-#define   MAX_FRAMES_PER_SEC    10                    //!< Max frames per second update in display
+#define   MAX_FRAMES_PER_SEC    50                    //!< Max frames per second update in display (EV3 firmware uses 10; raised for smoother emulation)
 
 #define   CACHE_DEEPT           10                    //!< Max number of programs cached (in RECENT FILES MENU)
 #define   MAX_HANDLES           500                   //!< Max number of handles to memory pools and arrays in one program
