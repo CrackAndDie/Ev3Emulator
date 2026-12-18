@@ -119,19 +119,21 @@
 			  Background="#FFF8ED">
 			<Grid ColumnDefinitions="*,2*,*"
 				  RowDefinitions="*,2*,*">
-				<Border Grid.Column="1"
-						Grid.Row="1"
-						Background="Transparent"
-						CornerRadius="4"
-						BorderThickness="1"
-						BorderBrush="Black"
-						ClipToBounds="True">
-					<Image Source="{Binding LcdBitmap}"
-						   RenderOptions.BitmapInterpolationMode="None"
-						   Stretch="Uniform"
-						   HorizontalAlignment="Center"
-						   VerticalAlignment="Center"/>
-				</Border>
+				<Viewbox Grid.Column="1"
+						 Grid.Row="1"
+						 Stretch="Uniform">
+					<Border Background="Transparent"
+							CornerRadius="4"
+							BorderThickness="1"
+							BorderBrush="Black"
+							ClipToBounds="True">
+						<Image Source="{Binding LcdBitmap}"
+							   Width="178"
+							   Height="128"
+							   RenderOptions.BitmapInterpolationMode="None"
+							   Stretch="Fill"/>
+					</Border>
+				</Viewbox>
 			</Grid>
 
 			<Button x:Name="buttonZoomClose"
