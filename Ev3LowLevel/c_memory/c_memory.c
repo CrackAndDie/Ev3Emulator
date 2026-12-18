@@ -490,6 +490,48 @@ void* cMemoryResize(PRGID PrgId, HANDLER TmpHandle, DATA32 Elements)
 }
 
 
+static const char* NormalizeBrickPath(const char* pPath, char* pBuffer, int BufferSize)
+{
+	struct BrickPathMap
+	{
+		const char* Brick;
+		const char* Host;
+	};
+	static const struct BrickPathMap Map[] =
+	{
+		{ "../prjs", "./lms_os/prjs" },
+		{ "../apps", "./lms_os/apps" },
+		{ "../data", "./lms_os/data" },
+		{ "../sys", "./lms_os/sys" },
+		{ "../tools", "./lms_os/tools" },
+		{ "/home/root/lms2012/prjs", "./lms_os/prjs" },
+		{ "/home/root/lms2012/apps", "./lms_os/apps" },
+		{ "/home/root/lms2012/data", "./lms_os/data" },
+		{ "/home/root/lms2012/sys", "./lms_os/sys" },
+		{ "/home/root/lms2012/tools", "./lms_os/tools" },
+	};
+	size_t Index;
+
+	for (Index = 0; Index < sizeof(Map) / sizeof(Map[0]); Index++)
+	{
+		size_t Len;
+		char Next;
+
+		Len = strlen(Map[Index].Brick);
+		if (strncmp(pPath, Map[Index].Brick, Len) == 0)
+		{
+			Next = pPath[Len];
+			if ((Next == '\0') || (Next == '/') || (Next == '\\'))
+			{
+				snprintf(pBuffer, BufferSize, "%s%s", Map[Index].Host, pPath + Len);
+				return pBuffer;
+			}
+		}
+	}
+	return pPath;
+}
+
+
 void      FindName(char* pSource, char* pPath, char* pName, char* pExt)
 {
 	int     Source = 0;
@@ -552,12 +594,16 @@ RESULT    cMemoryCheckFilename(char* pFilename, char* pPath, char* pName, char* 
 	char    Path[vmFILENAMESIZE];
 	char    Name[vmFILENAMESIZE];
 	char    Ext[vmFILENAMESIZE];
+	char    Normalized[vmFILENAMESIZE + 16];
+	const char* pUse;
+
+	pUse = NormalizeBrickPath(pFilename, Normalized, (int)sizeof(Normalized));
 
 #ifndef DISABLE_FILENAME_CHECK
 
-	if (strlen(pFilename) < vmFILENAMESIZE)
+	if (strlen(pUse) < vmFILENAMESIZE)
 	{
-		FindName(pFilename, Path, Name, Ext);
+		FindName((char*)pUse, Path, Name, Ext);
 		if (strlen(Path) < vmPATHSIZE)
 		{
 			if (pPath != NULL)
@@ -576,15 +622,15 @@ RESULT    cMemoryCheckFilename(char* pFilename, char* pPath, char* pName, char* 
 					{
 						strcpy(pExt, Ext);
 					}
-					Result = ValidateString((DATA8*)pFilename, vmCHARSET_FILENAME);
+					Result = ValidateString((DATA8*)pUse, vmCHARSET_FILENAME);
 				}
 			}
 		}
 	}
 #else
-	if (strlen(pFilename) < vmFILENAMESIZE)
+	if (strlen(pUse) < vmFILENAMESIZE)
 	{
-		FindName(pFilename, Path, Name, Ext);
+		FindName((char*)pUse, Path, Name, Ext);
 		if (strlen(Path) < vmPATHSIZE)
 		{
 			if (pPath != NULL)
