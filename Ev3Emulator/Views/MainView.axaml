@@ -116,7 +116,7 @@
 
 		<Grid x:Name="zoomOverlay"
 			  IsVisible="False"
-			  Background="#FFF8ED">
+			  Background="#80000000">
 			<Grid ColumnDefinitions="*,2*,*"
 				  RowDefinitions="*,2*,*">
 				<Viewbox Grid.Column="1"

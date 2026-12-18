@@ -62,14 +62,16 @@ public partial class MainView : UserControl, IMainView
 
     private void OnZoomButtonClick(object sender, RoutedEventArgs e)
     {
-        mainContent.IsVisible = false;
+        // Keep the original UI visible under the dim filter, but block pointer
+        // interaction with it while the enlarged LCD is shown.
+        mainContent.IsHitTestVisible = false;
         zoomOverlay.IsVisible = true;
     }
 
     private void OnZoomCloseButtonClick(object sender, RoutedEventArgs e)
     {
         zoomOverlay.IsVisible = false;
-        mainContent.IsVisible = true;
+        mainContent.IsHitTestVisible = true;
     }
 
     private void AttachKeyboardHandlers()
