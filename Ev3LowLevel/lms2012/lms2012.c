@@ -2626,7 +2626,7 @@ int       lmsMain(int argc)
 					Result = STOP;
 				}
 
-				w_system_sleep_ms(2);
+				w_system_sleep_ms(0); // Keep the EV3 VM scheduler running at host speed; the former 2ms sleep capped it at ~100k bytecodes/s.
 			} while (Result == OK);
 
 			w_system_printf("Exiting from mSchedCtrl: %d \n", Result);
