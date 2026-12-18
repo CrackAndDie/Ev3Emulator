@@ -1,4 +1,4 @@
-﻿using Avalonia;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
@@ -15,12 +15,14 @@ using Prism.Commands;
 using System;
 using System.Linq;
 using System.Runtime.InteropServices;
-using System.Threading.Tasks;
 
 namespace Ev3Emulator.ViewModels;
 
 public class MainViewModel : ViewModelBase
 {
+	private const int LcdFrameBytes = LcdWrapper.vmLCD_WIDTH * LcdWrapper.vmLCD_HEIGHT * 4;
+	private const int LcdBitmapCount = 3;
+
 	public MainViewModel()
 	{
 	}
@@ -37,12 +39,26 @@ public class MainViewModel : ViewModelBase
 
 		// inits
 		Ev3Entity.Init();
-		Ev3Entity.InitLcd(UpdateLcd, UpdateLed, true);
+		// The LCD wrapper's reusable buffer is safe here because UpdateLcd copies it synchronously.
+		Ev3Entity.InitLcd(UpdateLcd, UpdateLed, true, reuseBuffers: true);
         Ev3Entity.InitButtons(UpdateButtons);
         Ev3Entity.LmsExited += OnLmsVmExited;
 
 		GetView<IMainView>().CenterButtonPressed += OnCenterButtonPressed;
 		GetView<IMainView>().CenterButtonReleased += OnCenterButtonReleased;
+
+		// Poll the Avalonia controls on the UI thread instead of making the native thread wait for Dispatcher.Invoke.
+		_buttonsTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(10) };
+		_buttonsTimer.Tick += (_, _) =>
+		{
+			var buttons = GetView<IMainView>()?.GetButtons();
+			if (buttons is null)
+				return;
+
+			lock (_buttonsLock)
+				_lastButtons = buttons;
+		};
+		_buttonsTimer.Start();
 
 		// resets
 		OnLmsVmExited();
@@ -50,23 +66,74 @@ public class MainViewModel : ViewModelBase
 
 	private void UpdateLcd(byte[] bmpData)
 	{
+		if (bmpData is null || bmpData.Length != LcdFrameBytes)
+			return;
+
+		bool queueUpdate = false;
+
+		lock (_lcdLock)
+		{
+			// Copy immediately: the native wrapper reuses its buffer for the next frame.
+			Buffer.BlockCopy(bmpData, 0, _pendingLcd, 0, LcdFrameBytes);
+			_lcdDirty = true;
+
+			if (!_lcdUpdatePosted)
+			{
+				_lcdUpdatePosted = true;
+				queueUpdate = true;
+			}
+		}
+
+		if (!queueUpdate)
+			return;
+
 		try
 		{
-			Dispatcher.UIThread.Invoke(() =>
-			{
-				var bmp = new WriteableBitmap(new PixelSize(LcdWrapper.vmLCD_WIDTH, LcdWrapper.vmLCD_HEIGHT), new Vector(96, 96), Avalonia.Platform.PixelFormat.Rgba8888);
-				using (var frameBuffer = bmp.Lock())
-				{
-					// * 4 because orig data is grayscale
-					Marshal.Copy(bmpData, 0, frameBuffer.Address, bmpData.Length);
-				}
-				LcdBitmap = bmp;
-			});
+			Dispatcher.UIThread.Post(ApplyLcdFrame, DispatcherPriority.Render);
 		}
-		catch (TaskCanceledException)
+		catch (Exception)
 		{
-			// ui is dead
+			// The UI is shutting down; allow a later callback to try again if it still exists.
+			lock (_lcdLock)
+				_lcdUpdatePosted = false;
 		}
+	}
+
+	private void ApplyLcdFrame()
+	{
+		lock (_lcdLock)
+		{
+			_lcdUpdatePosted = false;
+			if (!_lcdDirty)
+				return;
+
+			Buffer.BlockCopy(_pendingLcd, 0, _uiLcd, 0, LcdFrameBytes);
+			_lcdDirty = false;
+		}
+
+		_lcdBitmaps ??= CreateLcdBitmaps();
+		_lcdBitmapIndex = (_lcdBitmapIndex + 1) % _lcdBitmaps.Length;
+
+		var bmp = _lcdBitmaps[_lcdBitmapIndex];
+		using (var frameBuffer = bmp.Lock())
+		{
+			Marshal.Copy(_uiLcd, 0, frameBuffer.Address, LcdFrameBytes);
+		}
+
+		LcdBitmap = bmp;
+	}
+
+	private static WriteableBitmap[] CreateLcdBitmaps()
+	{
+		var bitmaps = new WriteableBitmap[LcdBitmapCount];
+		for (int i = 0; i < bitmaps.Length; i++)
+		{
+			bitmaps[i] = new WriteableBitmap(
+				new PixelSize(LcdWrapper.vmLCD_WIDTH, LcdWrapper.vmLCD_HEIGHT),
+				new Vector(96, 96),
+				Avalonia.Platform.PixelFormat.Rgba8888);
+		}
+		return bitmaps;
 	}
 
 	private void UpdateLed(int state)
@@ -78,13 +145,6 @@ public class MainViewModel : ViewModelBase
 	{
 		try
 		{
-			// TODO: think about it. could we get not prev values but wait or smth
-			Dispatcher.UIThread.Invoke(() =>
-			{
-				lock (_buttonsLock)
-					_lastButtons = GetView<IMainView>()?.GetButtons();
-			});
-
 			lock (_buttonsLock)
 				return _lastButtons ?? _defaultButtons;
 		}
@@ -121,7 +181,16 @@ public class MainViewModel : ViewModelBase
 	[Notify]
     public Bitmap LcdBitmap { get; set; }
 
-	private object _buttonsLock = new object();
+	private readonly object _buttonsLock = new object();
 	private byte[] _lastButtons = _defaultButtons;
 	private static readonly byte[] _defaultButtons = { 0, 0, 0, 0, 0, 0 };
+	private DispatcherTimer _buttonsTimer;
+
+	private readonly object _lcdLock = new object();
+	private readonly byte[] _pendingLcd = new byte[LcdFrameBytes];
+	private readonly byte[] _uiLcd = new byte[LcdFrameBytes];
+	private bool _lcdDirty;
+	private bool _lcdUpdatePosted;
+	private WriteableBitmap[] _lcdBitmaps;
+	private int _lcdBitmapIndex = -1;
 }

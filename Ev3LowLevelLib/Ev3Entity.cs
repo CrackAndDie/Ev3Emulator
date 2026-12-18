@@ -1,4 +1,4 @@
-﻿using Ev3Emulator.LowLevel;
+using Ev3Emulator.LowLevel;
 using System;
 using System.Diagnostics;
 using Ev3LowLevelLib.Other;
@@ -260,9 +260,9 @@ namespace Ev3LowLevelLib
 		private Func<(byte, byte, byte)>[] _getColorSensor = new Func<(byte, byte, byte)>[4];
 		#endregion
 
-		public void InitLcd(Action<byte[]> updateLcd, Action<int> updateLed, bool desertColors = false)
+		public void InitLcd(Action<byte[]> updateLcd, Action<int> updateLed, bool desertColors = false, bool reuseBuffers = false)
         {
-            LcdWrapper.Init(updateLcd, updateLed, desertColors);
+            LcdWrapper.Init(updateLcd, updateLed, desertColors, reuseBuffers);
         }
 
         public void InitButtons(Func<byte[]> getPressed)
