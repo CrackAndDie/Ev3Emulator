@@ -117,10 +117,8 @@
 		<Grid x:Name="zoomOverlay"
 			  IsVisible="False"
 			  Background="#80000000">
-			<Grid ColumnDefinitions="*,2*,*"
-				  RowDefinitions="*,2*,*">
-				<Viewbox Grid.Column="1"
-						 Grid.Row="1"
+			<Canvas x:Name="zoomCanvas">
+				<Viewbox x:Name="zoomLcdView"
 						 Stretch="Uniform">
 					<Border Background="#FFF8ED"
 							CornerRadius="4"
@@ -134,21 +132,18 @@
 							   Stretch="Fill"/>
 					</Border>
 				</Viewbox>
-			</Grid>
-
-			<Border HorizontalAlignment="Right"
-					VerticalAlignment="Top"
-					Margin="12"
-					Background="#FFF8ED"
-					CornerRadius="5"
-					ClipToBounds="True">
-				<Button x:Name="buttonZoomClose"
-						Content="还原"
-						Padding="10,4"
-						FontSize="12"
-						Theme="{StaticResource MainButton}"
-						Click="OnZoomCloseButtonClick"/>
-			</Border>
+				<Border x:Name="zoomCloseHost"
+						Background="#FFF8ED"
+						CornerRadius="5"
+						ClipToBounds="True">
+					<Button x:Name="buttonZoomClose"
+							Content="还原"
+							Padding="10,4"
+							FontSize="12"
+							Theme="{StaticResource MainButton}"
+							Click="OnZoomCloseButtonClick"/>
+				</Border>
+			</Canvas>
 		</Grid>
 	</Grid>
 </UserControl>

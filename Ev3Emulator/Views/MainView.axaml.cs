@@ -1,6 +1,8 @@
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Threading;
 using Ev3Emulator.Interfaces;
 using System;
 
@@ -20,6 +22,7 @@ public partial class MainView : UserControl, IMainView
 
         AttachedToVisualTree += (_, _) => AttachKeyboardHandlers();
         DetachedFromVisualTree += (_, _) => DetachKeyboardHandlers();
+        zoomCanvas.SizeChanged += (_, _) => LayoutZoom();
     }
 
     public byte[] GetButtons()
@@ -66,12 +69,61 @@ public partial class MainView : UserControl, IMainView
         // interaction with it while the enlarged LCD is shown.
         mainContent.IsHitTestVisible = false;
         zoomOverlay.IsVisible = true;
+        LayoutZoom();
+        Dispatcher.UIThread.Post(LayoutZoom, DispatcherPriority.Loaded);
     }
 
     private void OnZoomCloseButtonClick(object sender, RoutedEventArgs e)
     {
         zoomOverlay.IsVisible = false;
         mainContent.IsHitTestVisible = true;
+    }
+
+    private void LayoutZoom()
+    {
+        if (!zoomOverlay.IsVisible)
+            return;
+
+        double canvasWidth = zoomCanvas.Bounds.Width;
+        double canvasHeight = zoomCanvas.Bounds.Height;
+        if (canvasWidth <= 0 || canvasHeight <= 0)
+            return;
+
+        const double maxWidthRatio = 0.84;
+        const double maxHeightRatio = 0.88;
+
+        double scale = Math.Min(
+            canvasWidth * maxWidthRatio / 178.0,
+            canvasHeight * maxHeightRatio / 128.0);
+        if (scale <= 0)
+            return;
+
+        double lcdWidth = 178.0 * scale;
+        double lcdHeight = 128.0 * scale;
+        double lcdLeft = (canvasWidth - lcdWidth) / 2.0;
+        double lcdTop = (canvasHeight - lcdHeight) / 2.0;
+
+        zoomLcdView.Width = lcdWidth;
+        zoomLcdView.Height = lcdHeight;
+        Canvas.SetLeft(zoomLcdView, lcdLeft);
+        Canvas.SetTop(zoomLcdView, lcdTop);
+
+        zoomCloseHost.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+        Size buttonSize = zoomCloseHost.DesiredSize;
+        const double gap = 6.0;
+
+        double buttonLeft = lcdLeft + lcdWidth + gap;
+        double buttonTop = lcdTop;
+
+        if (buttonLeft + buttonSize.Width > canvasWidth - 8.0)
+        {
+            // Not enough room on the right: put it just above the top-right corner.
+            buttonLeft = lcdLeft + lcdWidth - buttonSize.Width;
+            buttonTop = lcdTop - buttonSize.Height - gap;
+        }
+
+        Canvas.SetLeft(zoomCloseHost, Math.Max(8.0, buttonLeft));
+        Canvas.SetTop(zoomCloseHost, Math.Max(8.0, buttonTop));
     }
 
     private void AttachKeyboardHandlers()
