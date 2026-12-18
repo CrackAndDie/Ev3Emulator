@@ -122,7 +122,7 @@
 				<Viewbox Grid.Column="1"
 						 Grid.Row="1"
 						 Stretch="Uniform">
-					<Border Background="Transparent"
+					<Border Background="#FFF8ED"
 							CornerRadius="4"
 							BorderThickness="1"
 							BorderBrush="Black"
