@@ -136,15 +136,19 @@
 				</Viewbox>
 			</Grid>
 
-			<Button x:Name="buttonZoomClose"
-					Content="还原"
-					HorizontalAlignment="Right"
+			<Border HorizontalAlignment="Right"
 					VerticalAlignment="Top"
 					Margin="12"
-					Padding="10,4"
-					FontSize="12"
-					Theme="{StaticResource MainButton}"
-					Click="OnZoomCloseButtonClick"/>
+					Background="#FFF8ED"
+					CornerRadius="5"
+					ClipToBounds="True">
+				<Button x:Name="buttonZoomClose"
+						Content="还原"
+						Padding="10,4"
+						FontSize="12"
+						Theme="{StaticResource MainButton}"
+						Click="OnZoomCloseButtonClick"/>
+			</Border>
 		</Grid>
 	</Grid>
 </UserControl>
