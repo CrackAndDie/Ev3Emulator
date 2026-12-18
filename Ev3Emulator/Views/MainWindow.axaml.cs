@@ -24,7 +24,7 @@ public partial class MainWindow : Window, IBaseWindow
         {
             Process.Start(new ProcessStartInfo
             {
-                FileName = "https://github.com/CrackAndDie/Ev3Emulator",
+                FileName = "https://github.com/handouLegend/Ev3Emulator",
                 UseShellExecute = true
             });
         }

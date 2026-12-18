@@ -19,7 +19,7 @@ namespace Ev3Emulator.ViewModels
 		}
 		private void OnOpenGitHubCommand()
         {
-            string link = "https://github.com/CrackAndDie/Ev3Emulator";
+            string link = "https://github.com/handouLegend/Ev3Emulator";
 			// TODO: use launcher or custom for each platform
 			Process.Start(new ProcessStartInfo(link) { UseShellExecute = true });
 		}
