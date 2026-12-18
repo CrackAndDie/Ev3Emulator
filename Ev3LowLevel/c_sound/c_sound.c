@@ -310,7 +310,7 @@ RESULT cSoundClose(void)
         SoundInstance.pcm = NULL;
     }*/
 
-    if (SoundInstance.hSoundFile >= 0) {
+    if (SoundInstance.hSoundFile > 0) {
         fclose(SoundInstance.hSoundFile);
         SoundInstance.hSoundFile = -1;
     }
@@ -546,17 +546,27 @@ void cSoundEntry(void)
             PathName[0] = 0;
             if (pFileName[0] != '.') {
                 GetResourcePath(PathName, MAX_FILENAME_SIZE);
-                sprintf(SoundInstance.PathBuffer, "%s%s.wav", (char*)PathName,
+                snprintf(SoundInstance.PathBuffer, MAX_FILENAME_SIZE, "%s%s.wav", (char*)PathName,
                         (char*)pFileName);
             } else {
-                sprintf(SoundInstance.PathBuffer, "%s.wav", (char*)pFileName);
+                snprintf(SoundInstance.PathBuffer, MAX_FILENAME_SIZE, "%s.wav", (char*)pFileName);
             }
 
             // Open SoundFile
 
             SoundInstance.hSoundFile = fopen(SoundInstance.PathBuffer, "rb");
+            if (SoundInstance.hSoundFile <= 0) {
+                // EV3 Lab projects store sounds as .rsf; the UI uses .wav.
+                if (pFileName[0] != '.') {
+                    snprintf(SoundInstance.PathBuffer, MAX_FILENAME_SIZE, "%s%s.rsf", (char*)PathName,
+                            (char*)pFileName);
+                } else {
+                    snprintf(SoundInstance.PathBuffer, MAX_FILENAME_SIZE, "%s.rsf", (char*)pFileName);
+                }
+                SoundInstance.hSoundFile = fopen(SoundInstance.PathBuffer, "rb");
+            }
 
-            if (SoundInstance.hSoundFile >= 0) {
+            if (SoundInstance.hSoundFile > 0) {
                 // BIG Endianess
 
                 fread(&Tmp1, 1, 1, SoundInstance.hSoundFile);
