@@ -67,6 +67,7 @@
 #include "dirent_win.h"
 #else
 #include <dirent.h>
+#include <unistd.h>
 #endif
 #include <sys/stat.h>
 #include <sys/types.h>
@@ -923,12 +924,12 @@ void      cMemoryDeleteSubFolders(char* pFolderName)
 				cMemoryDeleteCacheFile(buf);
 			}
 			closedir(dir);
-			remove(pFolderName);
+			rmdir(pFolderName);
 		}
 		else
 		{
 			cMemoryDeleteCacheFile(pFolderName);
-			remove(pFolderName);
+			rmdir(pFolderName);
 		}
 	}
 }
