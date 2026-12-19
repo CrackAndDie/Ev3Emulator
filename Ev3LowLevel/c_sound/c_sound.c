@@ -546,6 +546,12 @@ void cSoundEntry(void)
             PathName[0] = 0;
             if (pFileName[0] != '.') {
                 GetResourcePath(PathName, MAX_FILENAME_SIZE);
+                if (PathName[0] == 0)
+                {
+                    // Direct command context (for example the UI download sound) has no
+                    // program resource path; system UI sounds are relative to lms_os/sys.
+                    snprintf(PathName, MAX_FILENAME_SIZE, "%s", "./lms_os/sys/");
+                }
                 snprintf(SoundInstance.PathBuffer, MAX_FILENAME_SIZE, "%s%s.wav", (char*)PathName,
                         (char*)pFileName);
             } else {
