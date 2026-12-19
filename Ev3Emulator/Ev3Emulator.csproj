@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
     <PropertyGroup>
         <OutputType>WinExe</OutputType>
         <TargetFrameworks>net8.0</TargetFrameworks>
@@ -81,8 +81,6 @@
 
         <PackageReference Include="Newtonsoft.Json" />
 
-        <PackageReference Include="LibVLCSharp" />
-        <PackageReference Condition="$([MSBuild]::IsOsPlatform('Windows'))" Include="VideoLAN.LibVLC.Windows" />
     </ItemGroup>
 
 	<!--<ItemGroup>
