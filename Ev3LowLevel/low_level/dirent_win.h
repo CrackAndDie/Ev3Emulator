@@ -312,6 +312,7 @@ extern "C" {
 
 	/* custom shite */
 	static int mkdir(const char* dirname, int mode);
+	static int rmdir(const char* dirname);
 	static int chmod(const char* dirname, int mode);
 	static void sync(void);
 
@@ -404,6 +405,19 @@ extern "C" {
 			return 17; // because #define EEXIST      17  /* File exists */ in unix
 		}
 		return isCreated ? 0 : 1; // because mkdir returns 0 on success
+	}
+
+	/*
+	* Removes an empty dir
+	*/
+	static int rmdir(const char* dirname)
+	{
+		if (RemoveDirectoryA(dirname))
+		{
+			return 0;
+		}
+		dirent_set_errno(EACCES);
+		return -1;
 	}
 
 	/*
